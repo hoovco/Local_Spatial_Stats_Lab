@@ -45,10 +45,24 @@ def getis_local(x, w, star=False, standard='Binary'):
 
 
 def main():
-    root=tk.Tk(); root.title('Local Spatial Stats Lab'); root.geometry('1200x780'); root.minsize(900,600)
+    root=tk.Tk(); root.title('Local Spatial Stats Lab v2.3, C.Hoover'); root.geometry(f'{min(1600, root.winfo_screenwidth()-60)}x{min(780, root.winfo_screenheight()-100)}'); root.minsize(900,600)
+    # Consistent tab styling across platforms; retain native window decorations.
+    root.configure(background='#777777')
+    style = ttk.Style(root)
+    style.theme_use('clam')
+    style.configure('TFrame', background='#ededed')
+    style.configure('TLabel', background='#ededed')
+    style.configure('TNotebook', background='#ededed', borderwidth=2,
+                    bordercolor='#929292', relief='solid', tabmargins=(2, 2, 2, 0))
+    style.configure('TNotebook.Tab', background='#bcbcbc', foreground='#222222',
+                    padding=(7, 6), borderwidth=1, bordercolor='#929292')
+    style.map('TNotebook.Tab',
+              background=[('selected', '#f5f5f5'), ('active', '#d2d2d2')],
+              foreground=[('selected', '#111111'), ('active', '#222222')],
+              font=[('selected', ('TkDefaultFont', 9, 'bold'))])
     root.columnconfigure(1,weight=1); root.rowconfigure(0,weight=1)
-    left=ttk.Frame(root,padding=12); left.grid(row=0,column=0,sticky='ns')
-    right=ttk.Frame(root,padding=12); right.grid(row=0,column=1,sticky='nsew')
+    left=ttk.Frame(root,padding=12); left.grid(row=0,column=0,sticky='nsew',padx=(2,0),pady=2)
+    right=ttk.Frame(root,padding=12); right.grid(row=0,column=1,sticky='nsew',padx=(0,2),pady=2)
     ttk.Label(left,text='Editable 3 × 3 grid',font=('TkDefaultFont',14,'bold')).pack()
     values=[tk.StringVar(value=str(v)) for v in [9,9,1,9,1,1,1,1,1]]
     grid=ttk.Frame(left); grid.pack(pady=5)
@@ -71,17 +85,20 @@ def main():
     for k,(name,fn) in enumerate([('Checkerboard',lambda:[1,9,1,9,1,9,1,9,1]),('Cluster',lambda:[9,9,1,9,1,1,1,1,1]),('Outlier',lambda:[1,1,1,1,9,1,1,1,1]),('Gradient',lambda:list(range(1,10))),('Random',lambda:[random.randint(1,9) for _ in range(9)]),('Reset',lambda:[0]*9)]):
         ttk.Button(presets,text=name,command=lambda f=fn:preset(f())).grid(row=k//2,column=k%2,sticky='ew')
     tabs=ttk.Notebook(right); tabs.pack(fill='both',expand=True); views={}
-    for name in ['Shared variables','Local Moran','Local Geary','Getis Gi','Getis Gi*','All cells','Weights matrix','Theory']:
+    for name in ['Instructions & Formula Guide','Shared variables','Local Moran','Local Geary','Getis Gi','Getis Gi*','All cells','Weights matrix','Local–Global Relationship','Citations & References']:
         f=ttk.Frame(tabs); tabs.add(f,text=name); f.rowconfigure(0,weight=1); f.columnconfigure(0,weight=1)
-        t=tk.Text(f,wrap='none',font=('Courier New',11),padx=12,pady=12); t.grid(row=0,column=0,sticky='nsew')
+        t=tk.Text(f,wrap='word' if name in ('Instructions & Formula Guide','Citations & References') else 'none',font=('Courier New',11),padx=12,pady=12); t.grid(row=0,column=0,sticky='nsew')
         sy=ttk.Scrollbar(f,command=t.yview); sy.grid(row=0,column=1,sticky='ns'); sx=ttk.Scrollbar(f,orient='horizontal',command=t.xview); sx.grid(row=1,column=0,sticky='ew'); t.configure(yscrollcommand=sy.set,xscrollcommand=sx.set,state='disabled'); views[name]=t
     def show(name,content):
         t=views[name]; t.configure(state='normal'); t.delete('1.0','end'); t.insert('1.0',content); t.configure(state='disabled')
+    show('Instructions & Formula Guide', "INSTRUCTIONS & FORMULA GUIDE\n============================\n\n1. HOW TO USE THE LAB\n\n1) Enter nine numbers in the editable grid, or choose a preset.\n2) Choose Rook or Queen contiguity to define neighbors.\n3) Choose Binary or Row-standardized weights.\n4) Select Moran, Geary, Gi or Gi* in the Result map menu.\n5) Click a cell in the result grid to inspect its calculations.\n6) Open the corresponding statistic tab to see every calculation step.\n7) Use Shared variables, All cells and Weights matrix to compare results.\n8) Open Local–Global Relationship to see how local results relate to global statistics.\n\nResults update automatically. Cells are numbered 1–9, left to right, top to bottom. Use nonnegative values for Getis-Ord. Constant grids have zero variance, so standardized statistics are undefined.\n\n2. WHAT IS SPATIAL AUTOCORRELATION?\n\nSpatial autocorrelation describes whether nearby observations tend to have similar or different values. Positive association means similar neighbors; negative association means contrasting neighbors. Local statistics describe individual locations, while global statistics summarize the whole grid.\n\n3. NEIGHBORS AND WEIGHTS\n\nRook: cells sharing an edge are neighbors.\nQueen: cells sharing an edge or corner are neighbors.\n\n        Queen       Rook\n        N N N       . N .\n        N X N       N X N\n        N N N       . N .\n\nX is the focal cell; N is a neighbor. At grid edges there are fewer neighbors.\nBinary weights: each neighbor gets weight 1; other cells get 0.\nRow-standardized weights: divide each weight by the row sum. Four neighbors each receive 0.25, so their weights sum to 1.\nThe focal cell normally has weight zero; Gi* is the exception.\n\n4. COMMON VARIABLES AND SYMBOLS\n\nn = number of observations (9 in this grid).\ni = focal cell; j = another cell being compared with i.\nxi, xj = original values at cells i and j.\nΣ = add all indicated terms; Σj means sum over cells j.\nMean = Σxi / n: add the values and divide by their count.\ndi = xi - mean: distance above or below the mean.\nD = Σdi²: total squared deviations from the mean.\nm2 = D / n: population variance, a measure of spread.\nSD = sqrt(m2): population standard deviation.\nzi = di / SD: deviation expressed in standard deviations.\nwij = spatial weight connecting focal cell i to cell j.\nS0 = Σi Σj wij: sum of every weight in the matrix.\nSpatial lag = Σj(wij × dj): weighted sum of neighboring deviations. With row-standardized weights this is a weighted average.\nA square (²) means multiply a number by itself. sqrt means square root.\n\n5. LOCAL MORAN'S I\n\nIi = (di / m2) × Σj(wij × dj)\n\nStep 1: Subtract the grid mean from the focal value and each neighbor value.\nStep 2: Multiply each neighbor deviation by its spatial weight and add them.\nStep 3: Multiply that spatial lag by the focal deviation and divide by m2.\n\nExample: if di = 2, m2 = 4 and the spatial lag is 3, then Ii = (2/4) × 3 = 1.5.\nThese are illustrative intermediate values, not a specific grid preset.\n\nPositive Ii indicates similar deviations; negative Ii indicates contrasting deviations. The quadrant uses the signs of the focal deviation and spatial lag:\nHH: high surrounded by high (red).\nLL: low surrounded by low (dark blue).\nHL: high surrounded by low (light red).\nLH: low surrounded by high (light blue).\nNeutral: either deviation or lag is zero.\nHigh and low mean above and below the grid mean, not absolute magnitudes. These labels do not establish statistical significance.\n\n6. LOCAL GEARY'S c\n\nci = Σj[wij × (xi - xj)²] / m2\n   = Σj[wij × (zi - zj)²]\n\nStep 1: Subtract each neighbor's value from the focal value.\nStep 2: Square each difference so negative and positive differences do not cancel.\nStep 3: Multiply each squared difference by its weight and add them.\nStep 4: Divide by the grid population variance.\n\nExample: focal value 5, two neighbors 3 and 7, binary weights 1, and m2 = 4:\nci = [1 × (5-3)² + 1 × (5-7)²] / 4 = 2.\nThis illustrates the arithmetic only.\n\nSmall ci means greater local similarity; large ci means greater dissimilarity. Zero means all positively weighted neighbors match the focal value. Darker purple indicates larger ci relative to the current grid. Unlike Global Geary's C, local ci has no universal cutoff of 1.\n\n7. GETIS-ORD Gi AND Gi*\n\nGi excludes the focal cell from both the neighborhood and reference sample. Gi* includes it. They measure concentrations of high or low values, rather than similarity between the focal cell and its neighbors.\n\nN = reference sample size (8 for Gi, 9 for Gi*).\nT = sum of reference values.\nMean = T / N; SD = population standard deviation of reference values.\nW = Σj wij (sum of weights for this focal cell).\nQ = Σj wij² (sum of squared weights).\nA = Σj(wij × xj) (weighted sum of original values).\n\nRaw G = A / T\nExpected raw G = W / N\nZ = (A - Mean × W) / [SD × sqrt((N × Q - W²)/(N-1))]\n\nStep 1: Choose the reference sample and weights (including self for Gi*).\nStep 2: Calculate the weighted sum A and reference total T.\nStep 3: Divide A by T to obtain raw G.\nStep 4: Calculate the expected weighted sum, Mean × W.\nStep 5: Subtract the expected sum from A and divide by the denominator in the Z formula. This denominator measures the spread expected under randomization.\n\nExample: N = 8, Mean = 4, SD = 2, two binary neighbors with values 6 and 8. Then W = 2, Q = 2, A = 14, T = 32.\nRaw G = 14/32 = 0.4375; expected raw G = 2/8 = 0.25.\nZ = (14-8) / [2 × sqrt((8×2-2²)/7)] ≈ 2.2913.\nThese are illustrative intermediate values.\n\nPositive Z (red) means a higher-than-expected weighted sum; negative Z (blue) means a lower-than-expected sum. These are descriptive hot/cold tendencies, not confirmed significant hot/cold spots. Z is undefined if the reference variance is zero or every reference cell is a neighbor. Raw G also requires a positive reference total. This lab requires nonnegative inputs for Getis-Ord.\n\n8. PRACTICE EXERCISES\n\nCheckerboard: compare Rook and Queen. Why do diagonal neighbors change the results?\nCluster: compare cells inside and outside the high-value group.\nOutlier: inspect the center cell with Moran and Geary. What makes it different?\nGradient: compare opposite corners and the center using Gi*.\nRandom: generate several grids and compare their local patterns.\nReset: observe why constant values produce undefined standardized statistics.\nRepeat with row-standardized weights and inspect the Weights matrix.\n\n9. LIMITATIONS\n\nThis is a descriptive teaching tool, not a significance-testing package. No permutation tests, p-values or multiple-testing corrections are implemented. Nine cells are too few for robust general inference. Weight choices affect results. Displayed numbers are rounded, but calculations use unrounded values. See Local–Global Relationship for global formulas and references.\n")
+    show('Citations & References', "CITATIONS & REFERENCES\n======================\n\n1. HOW TO CITE THIS SOFTWARE\n\nAuthor: Corey Hoover\nSoftware title: Local Spatial Statistics Lab\nDevelopment year: 2026\nVersion: 2.1\nZenodo DOI: pending publication.\n\nAPA 7 (provisional citation):\nHoover, C. (2026). Local spatial statistics lab (Version 2.1) [Computer software].\n\nIn-text citation: (Hoover, 2026)\nNarrative citation: Hoover (2026)\n\nBibTeX:\n@misc{hoover2026local,\n  author = {Hoover, Corey},\n  title = {Local Spatial Statistics Lab},\n  year = {2026},\n  version = {2.1},\n  howpublished = {Computer software}\n}\n\nAfter archiving version 2.1 on Zenodo, append the version-specific DOI URL to the APA reference and add the DOI field to the BibTeX record. Use the actual publication year and cite the version actually used. The Zenodo concept DOI identifies the software across releases; the version-specific DOI identifies the exact archived release.\n\n2. FOUNDATIONAL LITERATURE\n\nMoran, P. A. P. (1950). Notes on continuous stochastic phenomena. Biometrika, 37(1/2), 17–23. https://doi.org/10.1093/biomet/37.1-2.17\nRelevance: foundational global Moran statistic.\n\nGeary, R. C. (1954). The contiguity ratio and statistical mapping. The Incorporated Statistician, 5(3), 115–145. https://doi.org/10.2307/2986645\nRelevance: foundational global Geary statistic and squared neighbor differences.\n\nAnselin, L. (1995). Local indicators of spatial association—LISA. Geographical Analysis, 27(2), 93–115. https://doi.org/10.1111/j.1538-4632.1995.tb00338.x\nRelevance: Local Moran's I and decomposition of global spatial association into local contributions.\n\nAnselin, L. (2019). A local indicator of multivariate spatial association: Extending Geary's c. Geographical Analysis, 51(2), 133–150. https://doi.org/10.1111/gean.12164\nRelevance: local Geary framework; this lab implements the univariate form only.\n\nGetis, A., & Ord, J. K. (1992). The analysis of spatial association by use of distance statistics. Geographical Analysis, 24(3), 189–206. https://doi.org/10.1111/j.1538-4632.1992.tb00261.x\nRelevance: Getis-Ord measures of spatial concentration.\n\nOrd, J. K., & Getis, A. (1995). Local spatial autocorrelation statistics: Distributional issues and an application. Geographical Analysis, 27(4), 286–306. https://doi.org/10.1111/j.1538-4632.1995.tb00912.x\nRelevance: local G statistics and their distributional properties.\n\n3. REPORTING YOUR METHODS\n\nCite both this software and the original statistical literature when reporting calculations. Record the nine input values, contiguity rule, weight standardization, statistic, focal cell and software version. For Gi and Gi*, report whether the focal cell is included.\n\nThis tool is intended for teaching. It does not implement significance tests, p-values or multiple-testing corrections. Its descriptive classifications should not be reported as statistically significant clusters.\n")
     def update(*_):
         try:
             x=[float(v.get()) for v in values]; mean,d,m2,w,lag,I,C,types=calculate(x,mode.get(),standard.get())
         except (ValueError,OverflowError):
-            for name in views: show(name,'Enter nine finite numeric values of reasonable magnitude.')
+            for name in views:
+                if name not in ('Instructions & Formula Guide','Citations & References'): show(name,'Enter nine finite numeric values of reasonable magnitude.')
             for b in buttons: b.configure(text='—',bg='#dddddd',fg='black')
             legend.set('Invalid input'); return
         i=selected.get(); f=lambda v:f'{v:.6f}' if v is not None else 'Undefined'
@@ -140,7 +157,111 @@ def main():
         show('All cells','Cell      Moran I       Geary c       Quadrant\n'+'\n'.join(f'{k+1:4} {f(I[k]):>14} {f(C[k]):>14} {types[k] if m2 else "Undefined":>12}' for k in range(9)))
         show('Weights matrix','Rows = focal cells; columns = neighbors.\n\n    '+''.join(f'{j+1:9}' for j in range(9))+'\n'+'\n'.join(f'{k+1:3} '+''.join(f'{a:9.4f}' for a in row) for k,row in enumerate(w))+f'\n\nS0 = {f(sum(map(sum,w)))}')
         views['All cells'].configure(state='normal'); views['All cells'].insert('end','\n\nCell       Gi raw       Gi z       Gi* raw       Gi* z\n'+'\n'.join(f'{k+1:4} {f(gi[k]["raw"]):>12} {f(gi[k]["z"]):>12} {f(gs[k]["raw"]):>12} {f(gs[k]["z"]):>12}' for k in range(9))); views['All cells'].configure(state='disabled')
-        s=sum(map(sum,w)); show('Theory','Population variance normalization: m2 = D/n.\nLocal Moran: Ii = di × spatial lag(di) / m2.\nLocal Geary: ci = sum wij(zi-zj)^2, z = di/sqrt(m2).\n\nGlobal I = sum Ii / S0.\nGlobal C = (n-1) × sum ci / (2 × n × S0).\n'+(f'Global I reconstructed = {f(sum(I)/s)}\nGlobal C reconstructed = {f(8*sum(C)/(18*s))}\n' if m2 else 'Undefined for constant data.\n')+'\nQuadrants are descriptive, not significant clusters.\nLocal Geary has no universal threshold of 1.\nNo permutation tests are implemented.\n\nAnselin (1995), Local Indicators of Spatial Association—LISA.\nAnselin (2019), A Local Indicator of Multivariate Spatial Association.')
+        n = len(x)
+        s = sum(map(sum,w))
+        out = f"""LOCAL–GLOBAL RELATIONSHIP
+=========================
+
+1. LOCAL VS. GLOBAL SPATIAL AUTOCORRELATION
+
+Global statistics summarize spatial association across the entire grid.
+Local statistics describe the association around each focal cell.
+A global average can conceal clusters and spatial outliers.
+The global values below are reconstructed from the local results;
+they do not enter the calculation of the local statistics.
+
+2. SHARED VARIABLES
+
+n = number of cells = {n}
+Mean = {f(mean)}
+D = sum of squared deviations = {f(n*m2)}
+m2 = D / n = {f(m2)}
+S0 = sum of all spatial weights = {f(s)}
+Contiguity = {mode.get()}
+Weight standardization = {standard.get()}
+
+With row-standardized weights, each row sums to 1 and S0 = n.
+With binary weights, S0 counts directed neighbor connections.
+
+3. GLOBAL MORAN'S I
+
+Local Ii = (di / m2) × sum_j(wij × dj)
+Global I = sum_i(Ii) / S0
+
+"""
+        if m2:
+            si = sum(I)
+            sc = sum(C)
+            global_i = si/s
+            global_c = (n-1)*sc/(2*n*s)
+            out += 'Local contributions:\n'
+            out += '\n'.join(f'Cell {k+1}: Ii = {f(v)}' for k,v in enumerate(I))
+            out += f"""\n
+Sum Ii = {' + '.join(f(v) for v in I)}
+       = {f(si)}
+Global I = {f(si)} / {f(s)}
+         = {f(global_i)}
+Mean local Ii = {f(si/n)}
+
+"""
+        else:
+            out += 'Undefined: all cells have the same value (zero variance).\n\n'
+        out += f"""Expected Global I under randomization = -1/(n-1) = {f(-1/(n-1))}
+Values above this expectation suggest positive spatial association;
+values below it suggest negative spatial association.
+This comparison alone does not establish statistical significance.
+When S0 = n, Global I equals the mean of the local Ii values.
+
+4. GLOBAL GEARY'S C
+
+Local ci = sum_j(wij × (zi - zj)^2)
+where zi = (xi - mean) / sqrt(m2).
+Global C = (n-1) × sum_i(ci) / (2 × n × S0)
+
+"""
+        if m2:
+            out += 'Local contributions:\n'
+            out += '\n'.join(f'Cell {k+1}: ci = {f(v)}' for k,v in enumerate(C))
+            out += f"""\n
+Sum ci = {' + '.join(f(v) for v in C)}
+       = {f(sc)}
+Global C = ({n-1} × {f(sc)}) / (2 × {n} × {f(s)})
+         = {f(global_c)}
+
+"""
+        else:
+            out += 'Undefined: zero variance.\n\n'
+        out += """Expected Global C under randomization = 1.
+C below 1 suggests positive spatial association (similar neighbors).
+C above 1 suggests negative spatial association (dissimilar neighbors).
+Local ci measures local dissimilarity; it has no universal cutoff of 1.
+Moran emphasizes cross-products; Geary emphasizes squared differences.
+
+5. GETIS-ORD Gi AND Gi*
+
+Gi excludes the focal cell; Gi* includes it.
+Both measure local concentrations of high or low values.
+Positive z-scores indicate higher-than-expected local weighted sums;
+negative z-scores indicate lower-than-expected local weighted sums.
+Their reference samples and weight normalizations can differ by cell.
+Summing their local z-scores does not reconstruct the global Getis-Ord
+General G, which uses weighted pairwise products of observations.
+General G is not calculated in this lab.
+
+6. INTERPRETATION AND LIMITATIONS
+
+HH and LL: similar high or low values relative to the grid mean.
+HL and LH: potential spatial outliers relative to the grid mean.
+These quadrants are descriptive, not statistically significant clusters.
+No permutation tests, p-values or multiple-testing corrections are used.
+A 3 × 3 grid is intended for demonstration, not robust inference.
+Displayed values are rounded; calculations use unrounded values.
+
+References:
+Anselin (1995), Local Indicators of Spatial Association—LISA.
+Anselin (2019), A Local Indicator of Multivariate Spatial Association.
+"""
+        show('Local–Global Relationship',out)
     for v in values+[mode,standard,stat,selected]: v.trace_add('write',update)
     update(); root.mainloop()
 
