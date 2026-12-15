@@ -1,13 +1,13 @@
-"""Interactive local spatial autocorrelation teaching tool (standard library only)."""
+"""Interactive local spatial autocorrelation teaching tool"""
 import tkinter as tk
 from tkinter import ttk
 import math
 import random
 
-
+#defining calculation variables and values for geary and moran#
 def calculate(x, mode='Rook', standard='Binary'):
     if len(x) != 9 or not all(math.isfinite(v) for v in x):
-        raise ValueError('Nine finite values required')
+        raise ValueError('Float/whole integer values only')
     mean = sum(x)/9
     d = [v-mean for v in x]
     m2 = sum(v*v for v in d)/9
@@ -23,7 +23,7 @@ def calculate(x, mode='Rook', standard='Binary'):
     types = [t if a and b else 'Neutral' for t,a,b in zip(types,d,lag)]
     return mean,d,m2,w,lag,moran,geary,types
 
-
+#defining Getis apart from Geary's and Moran's#
 def getis_local(x, w, star=False, standard='Binary'):
     results=[]
     for i in range(9):
@@ -45,7 +45,7 @@ def getis_local(x, w, star=False, standard='Binary'):
 
 
 def main():
-    root=tk.Tk(); root.title('Local spatial autocorrelation laboratory'); root.geometry('1200x780'); root.minsize(900,600)
+    root=tk.Tk(); root.title('Local Spatial Stats Lab'); root.geometry('1200x780'); root.minsize(900,600)
     root.columnconfigure(1,weight=1); root.rowconfigure(0,weight=1)
     left=ttk.Frame(root,padding=12); left.grid(row=0,column=0,sticky='ns')
     right=ttk.Frame(root,padding=12); right.grid(row=0,column=1,sticky='nsew')
